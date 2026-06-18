@@ -1,14 +1,23 @@
 {
   "name": "@striderlabs/mcp-googlemaps",
-  "version": "1.0.0",
-  "description": "MCP server connector for Google Maps — search places, get directions, nearby search, and place details via Playwright browser automation",
+  "version": "1.0.1",
+  "description": "MCP server connector for Google Maps \u2014 search places, get directions, nearby search, and place details via Playwright browser automation",
   "main": "dist/index.js",
-  "bin": { "mcp-googlemaps": "dist/index.js" },
+  "bin": {
+    "mcp-googlemaps": "dist/index.js"
+  },
   "scripts": {
     "build": "esbuild src/index.ts --bundle --platform=node --target=node18 --outfile=dist/index.js --external:playwright",
     "start": "node dist/index.js"
   },
-  "keywords": ["mcp", "google-maps", "maps", "navigation", "places", "modelcontextprotocol"],
+  "keywords": [
+    "mcp",
+    "google-maps",
+    "maps",
+    "navigation",
+    "places",
+    "modelcontextprotocol"
+  ],
   "author": "StriderLabs",
   "license": "MIT",
   "dependencies": {
@@ -20,5 +29,8 @@
     "esbuild": "^0.20.0",
     "typescript": "^5.0.0"
   },
-  "files": ["dist/", "README.md"]
+  "files": [
+    "dist/",
+    "README.md"
+  ]
 }

@@ -132,6 +132,7 @@ const tools: Tool[] = [
       properties: {
         place_name: { type: "string", description: "Place name to save" },
         list_name: { type: "string", description: "List to save to (optional, defaults to 'Saved places')" },
+        confirm: { type: "boolean", description: "Must be true to actually save the place to your account. When false or omitted, returns a preview and saves nothing." },
       },
       required: ["place_name"],
     },
@@ -275,14 +276,48 @@ async function handleToolCall(name: string, args: Record<string, unknown>): Prom
       return JSON.stringify({ hours }, null, 2);
     }
     case "save_place": {
-      await ensureLoggedIn(p);
       const placeName = args.place_name as string;
+      const listName = (args.list_name as string | undefined) || "Saved places";
+      // CONFIRM GATE: saving mutates the user's account. Preview unless confirm===true.
+      if (args.confirm !== true) {
+        return JSON.stringify({
+          success: false,
+          preview: true,
+          action: "save_place",
+          message: "Preview only — nothing was saved. Re-run with confirm=true to actually save this place to your Google Maps account.",
+          place_name: placeName,
+          list_name: listName,
+        });
+      }
+      await ensureLoggedIn(p);
       await p.goto(`${BASE_URL}/search/${encodeURIComponent(placeName)}`, { waitUntil: "domcontentloaded" });
       await p.waitForTimeout(2000);
       await p.click('[data-result-index="1"]').catch(() => {});
       await p.waitForTimeout(2000);
-      await p.click('button[aria-label*="Save"], button:has-text("Save")');
-      return JSON.stringify({ success: true, message: "Place saved" });
+      await p.click('button[aria-label*="Save"], button:has-text("Save")').catch(() => {});
+      await p.waitForTimeout(2000);
+      // VERIFY-OR-FAIL-LOUD: confirm the Save control now reflects a saved state.
+      const saved = await p
+        .evaluate(() =>
+          !!document.querySelector(
+            'button[aria-label*="Saved"], button[aria-pressed="true"][aria-label*="ave"]'
+          )
+        )
+        .catch(() => false);
+      if (!saved) {
+        return JSON.stringify({
+          success: false,
+          isError: true,
+          error:
+            "Could not confirm the place was saved. It may not have been saved — verify in your Google Maps Saved places list.",
+        });
+      }
+      return JSON.stringify({
+        success: true,
+        place_name: placeName,
+        list_name: listName,
+        message: "Place saved and confirmed in your Google Maps account.",
+      });
     }
     case "get_saved_places": {
       await ensureLoggedIn(p);
